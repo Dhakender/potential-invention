@@ -1,2 +1,0 @@
-# potential-invention
-web-app
