@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bubble Snake 100</title>
+  <meta name="description" content="100-level progressive Bubble Snake arcade game with offline play and children's rhymes." />
+  <meta name="theme-color" content="#121212" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --surface-2: #2a2a2a;
+      --text: #ffffff;
+      --muted: #a0a0a0;
+      --primary: #00ffcc;
+      --accent: #1e90ff;
+      --danger: #ff4757;
+      --gold: #ffd32a;
+      --border: #333333;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+      position: relative;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-block h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stats-line {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .best-line {
+      font-size: 0.75rem;
+      color: var(--gold);
+      margin-top: 1px;
+    }
+
+    .nav-icons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 54dvh;
+      margin: auto 0;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 18, 18, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .board-overlay.hidden {
+      display: none;
+    }
+
+    .stars {
+      font-size: 1.5rem;
+      color: var(--gold);
+      margin: 6px 0;
+      letter-spacing: 4px;
+    }
+
+    .countdown-num {
+      font-size: 4rem;
+      font-weight: 900;
+      color: var(--primary);
+      animation: pulse 0.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #000;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .controls-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding-top: 4px;
+    }
+
+    .dpad-1hand {
+      display: grid;
+      grid-template-columns: repeat(3, 54px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .dpad-1hand.hidden,
+    .dpad-2hand.hidden {
+      display: none;
+    }
+
+    .dpad-2hand {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 10px;
+    }
+
+    .pad-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pad-group.vertical {
+      flex-direction: column;
+    }
+
+    .ctrl-btn {
+      width: 54px;
+      height: 48px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .hint-text {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 85dvh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .card-box {
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .profile-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid var(--primary);
+    }
+
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-choices {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 8px 0 12px;
+    }
+
+    .avatar-opt {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .avatar-opt.selected {
+      border-color: var(--primary);
+      background: rgba(0, 255, 204, 0.15);
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .level-list {
+      max-height: 50dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .level-item {
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .level-item.locked {
+      opacity: 0.45;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="title-block">
+        <h1>Bubble Snake 100</h1>
+        <div class="stats-line" id="headerStats">Level: 1 / 100 | Target: 0 / 15</div>
+        <div class="best-line" id="headerBest">Level 1 Best: Not Cleared Yet</div>
+      </div>
+      <div class="nav-icons">
+        <button class="icon-btn" id="btnHome" title="Home">🏠</button>
+        <button class="icon-btn" id="btnHistory" title="Level History">🏆</button>
+        <button class="icon-btn" id="btnSettings" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <div class="board-wrapper" id="boardWrapper">
+      <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+      <div class="board-overlay" id="boardOverlay">
+        <h2 id="overlayTitle">Level 1</h2>
+        <div class="stars" id="overlayStars">☆☆☆</div>
+        <p id="overlayTarget" style="font-size: 0.95rem;">Target: 15 Bubbles</p>
+        <p id="overlayBest" style="font-size: 0.8rem; color: var(--muted); margin-top: 4px;">Level 1 Best: Not Cleared Yet</p>
+        <div id="countdownDisplay" class="countdown-num" style="display:none;">3</div>
+        <div class="btn-row" id="overlayButtons">
+          <button class="btn" id="btnPlayLevel">Play Level 1</button>
+          <button class="btn btn-secondary" id="btnNextLevel" disabled>Next Level ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-section">
+      <div class="dpad-1hand" id="controls1Hand">
+        <div></div>
+        <button class="ctrl-btn" data-dir="UP">▲</button>
+        <div></div>
+        <button class="ctrl-btn" data-dir="LEFT">◀</button>
+        <button class="ctrl-btn" data-dir="DOWN">▼</button>
+        <button class="ctrl-btn" data-dir="RIGHT">▶</button>
+      </div>
+
+      <div class="dpad-2hand hidden" id="controls2Hand">
+        <div class="pad-group">
+          <button class="ctrl-btn" data-dir="LEFT">◀</button>
+          <button class="ctrl-btn" data-dir="RIGHT">▶</button>
+        </div>
+        <div class="pad-group vertical">
+          <button class="ctrl-btn" data-dir="UP">▲</button>
+          <button class="ctrl-btn" data-dir="DOWN">▼</button>
+        </div>
+      </div>
+
+      <div class="hint-text" id="controlHint">1-Hand Mode: Swipe or tap D-Pad • Single-tap board to pause/resume</div>
+    </div>
+  </div>
+
+  <!-- Home Modal -->
+  <div class="modal hidden" id="modalHome">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Home</h3>
+        <button class="btn btn-secondary" onclick="closeModal('modalHome')">Back to Game</button>
+      </div>
+
+      <div class="card-box">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="profile-avatar" id="homeAvatar">🐍</div>
+          <div>
+            <div style="font-weight:700;" id="homeName">Bubble Player</div>
+            <div style="font-size:0.8rem; color:var(--primary);" id="homeNick">@SnakeMaster</div>
+            <div style="font-size:0.75rem; color:var(--muted);" id="homeMail">player@example.com</div>
+          </div>
+        </div>
+        <button class="btn btn-secondary" id="btnOpenEditProfile">✏ Edit</button>
+      </div>
+
+      <div class="card-box" style="cursor:pointer;" onclick="closeModal('modalHome'); openHistoryModal();">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:1.5rem;">🏆</span>
+          <div>
+            <div style="font-weight:700;">Level History</div>
+            <div style="font-size:0.75rem; color:var(--muted);" id="homeUnlockedText">Unlocked: Level 1 / 100 • Tap to inspect best</div>
+          </div>
+        </div>
+        <span>▶</span>
+      </div>
+
+      <div class="card-box">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:1.5rem;">❓</span>
+          <div>
+            <div style="font-weight:700;">Help & Support</div>
+            <div style="font-size:0.75rem; color:var(--muted);">dohanjaat12341@gmail.com</div>
+          </div>
+        </div>
+        <a href="mailto:dohanjaat12341@gmail.com" class="btn btn-secondary" style="text-decoration:none;">✉</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div class="modal hidden" id="modalEditProfile">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Edit Profile</h3>
+      </div>
+      <label class="field-label">Profile Picture</label>
+      <div class="avatar-choices">
+        <button type="button" class="avatar-opt selected" data-emoji="🐍">🐍</button>
+        <button type="button" class="avatar-opt" data-emoji="🫧">🫧</button>
+        <button type="button" class="avatar-opt" data-emoji="👑">👑</button>
+        <button type="button" class="avatar-opt" data-emoji="🚀">🚀</button>
+        <button type="button" class="avatar-opt" data-emoji="🦊">🦊</button>
+        <label class="avatar-opt" title="Upload Photo">
+          📷
+          <input type="file" id="photoUpload" accept="image/*" style="display:none;" />
+        </label>
+      </div>
+      <label class="field-label" for="inputName">Name</label>
+      <input type="text" id="inputName" placeholder="Bubble Player" />
+      <label class="field-label" for="inputNick">Nickname</label>
+      <input type="text" id="inputNick" placeholder="@SnakeMaster" />
+      <label class="field-label" for="inputMail">Mail ID</label>
+      <input type="email" id="inputMail" placeholder="player@example.com" />
+      <div class="btn-row">
+        <button class="btn" id="btnSaveProfile">Save Profile</button>
+        <button class="btn btn-secondary" onclick="closeModal('modalEditProfile'); openModal('modalHome');">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level History Modal -->
+  <div class="modal hidden" id="modalHistory">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🏆 Level History</h3>
+        <button class="btn btn-secondary" onclick="closeModal('modalHistory')">Close</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">Tap any unlocked level to view its saved best record</p>
+      <div class="level-list" id="levelListContainer"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal hidden" id="modalSettings">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Settings</h3>
+        <button class="btn" onclick="closeModal('modalSettings')">Done</button>
+      </div>
+
+      <div class="setting-row">
+        <span>🔊 Bubble Sound</span>
+        <input type="checkbox" id="chkBubbleSound" checked />
+      </div>
+
+      <div class="setting-row">
+        <span>🎵 Mono Music</span>
+        <input type="checkbox" id="chkMonoMusic" checked />
+      </div>
+
+      <div class="setting-row" style="flex-direction:column; align-items:stretch;">
+        <label class="field-label" for="selectSong" style="margin-bottom:6px;">🎶 Song / Rhyme</label>
+        <select id="selectSong" style="margin-bottom:0;">
+          <option value="0">1. Twinkle Twinkle (Rhyme)</option>
+          <option value="1">2. Mary Had a Little Lamb (Rhyme)</option>
+          <option value="2">3. Row Your Boat (Rhyme)</option>
+          <option value="3">4. Old MacDonald (Child Song)</option>
+          <option value="4">5. If You're Happy (Child Song)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <span>🕹 Operate Mode</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-secondary" id="btnMode1Hand" style="padding:6px 10px; font-size:0.8rem;">1-Hand</button>
+          <button class="btn btn-secondary" id="btnMode2Hand" style="padding:6px 10px; font-size:0.8rem;">2-Hand</button>
+        </div>
+      </div>
+
+      <div class="setting-row" style="border-bottom:none;">
+        <span>🗑 Game Progress</span>
+        <button class="btn btn-danger" id="btnResetProgress" style="padding:6px 12px; font-size:0.8rem;">Reset Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Service Worker Registration ---
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    // --- State & Storage ---
+    const STORAGE_KEY = "bubble_snake_100_save_v1";
+    const defaultState = {
+      currentLevel: 1,
+      unlockedLevel: 1,
+      bestRecords: {},
+      profile: {
+        avatarType: "emoji",
+        avatarValue: "🐍",
+        name: "Bubble Player",
+        nickname: "@SnakeMaster",
+        email: "player@example.com"
+      },
+      settings: {
+        bubbleSound: true,
+        monoMusic: true,
+        songIndex: 0,
+        operateMode: "1-Hand"
+      }
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          profile: { ...defaultState.profile, ...(parsed.profile || {}) },
+          settings: { ...defaultState.settings, ...(parsed.settings || {}) }
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // --- Web Audio Engine (Bubble Pop + 5 Mono Rhymes) ---
+    let audioCtx = null;
+    let musicTimer = null;
+    let noteStep = 0;
+
+    const RHYMES = [
+      [261.63, 261.63, 392.00, 392.00, 440.00, 440.00, 392.00, 0, 349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63, 0],
+      [329.63, 293.66, 261.63, 293.66, 329.63, 329.63, 329.63, 0, 293.66, 293.66, 293.66, 0, 329.63, 392.00, 392.00, 0],
+      [261.63, 261.63, 261.63, 293.66, 329.63, 0, 329.63, 293.66, 329.63, 349.23, 392.00, 0],
+      [392.00, 392.00, 392.00, 293.66, 329.63, 329.63, 293.66, 0, 493.88, 493.88, 440.00, 440.00, 392.00, 0],
+      [261.63, 261.63, 349.23, 349.23, 349.23, 349.23, 349.23, 349.23, 329.63, 349.23, 392.00, 0]
+    ];
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playBubblePop() {
+      if (!state.settings.bubbleSound) return;
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      const now = audioCtx.currentTime;
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+
+    function startMusic() {
+      stopMusic();
+      if (!state.settings.monoMusic) return;
+      ensureAudio();
+      musicTimer = setInterval(() => {
+        if (!isPlaying || isPaused || !state.settings.monoMusic) return;
+        const melody = RHYMES[state.settings.songIndex] || RHYMES[0];
+        const freq = melody[noteStep % melody.length];
+        noteStep++;
+        if (freq > 0) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          const now = audioCtx.currentTime;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        }
+      }, 340);
+    }
+
+    function stopMusic() {
+      if (musicTimer) {
+        clearInterval(musicTimer);
+        musicTimer = null;
+      }
+    }
+
+    // --- Game Mechanics (100 Progressive Levels) ---
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const GRID = 20;
+    const TILE = canvas.width / GRID;
+
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let bubble = { x: 14, y: 10 };
+    let obstacles = [];
+    let bubblesCollected = 0;
+    let isPlaying = false;
+    let isPaused = false;
+    let gameLoopTimer = null;
+    let levelStartTime = 0;
+
+    function getLevelConfig(lvl) {
+      const target = 15 + (lvl - 1) * 2;
+      const speedMs = Math.max(65, 165 - Math.floor((lvl - 1) * 1.0));
+      const obstacleCount = lvl < 5 ? 0 : Math.min(28, Math.floor((lvl - 3) / 3));
+      return { target, speedMs, obstacleCount };
+    }
+
+    function spawnEntity(avoidList) {
+      let pos;
+      let tries = 0;
+      do {
+        pos = {
+          x: Math.floor(Math.random() * GRID),
+          y: Math.floor(Math.random() * GRID)
+        };
+        tries++;
+      } while (
+        tries < 300 &&
+        avoidList.some((p) => p.x === pos.x && p.y === pos.y)
+      );
+      return pos;
+    }
+
+    function setupLevel(lvl) {
+      state.currentLevel = lvl;
+      saveState();
+      const cfg = getLevelConfig(lvl);
+      snake = [
+        { x: 6, y: 10 },
+        { x: 5, y: 10 },
+        { x: 4, y: 10 }
+      ];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      bubblesCollected = 0;
+      obstacles = [];
+
+      const safeZone = [
+        ...snake,
+        { x: 7, y: 10 },
+        { x: 8, y: 10 },
+        { x: 9, y: 10 }
+      ];
+
+      for (let i = 0; i < cfg.obstacleCount; i++) {
+        const obs = spawnEntity([...safeZone, ...obstacles]);
+        obstacles.push(obs);
+      }
+
+      bubble = spawnEntity([...snake, ...obstacles]);
+      updateHeaderUI();
+      drawBoard();
+    }
+
+    function showLevelOverlay(mode = "start") {
+      const lvl = state.currentLevel;
+      const cfg = getLevelConfig(lvl);
+      const best = state.bestRecords[lvl];
+      const overlay = document.getElementById("boardOverlay");
+      const title = document.getElementById("overlayTitle");
+      const stars = document.getElementById("overlayStars");
+      const target = document.getElementById("overlayTarget");
+      const bestEl = document.getElementById("overlayBest");
+      const btnPlay = document.getElementById("btnPlayLevel");
+      const btnNext = document.getElementById("btnNextLevel");
+      const countdownEl = document.getElementById("countdownDisplay");
+
+      countdownEl.style.display = "none";
+      document.getElementById("overlayButtons").style.display = "flex";
+      overlay.classList.remove("hidden");
+
+      bestEl.textContent = best
+        ? `Level ${lvl} Best: Cleared in ${best.timeSec}s`
+        : `Level ${lvl} Best: Not Cleared Yet`;
+
+      if (mode === "start") {
+        title.textContent = `Level ${lvl}`;
+        stars.textContent = best ? "★★★" : "☆☆☆";
+        target.textContent = `Target: ${cfg.target} Bubbles`;
+        btnPlay.textContent = `Play Level ${lvl}`;
+        btnNext.disabled = lvl >= state.unlockedLevel || lvl >= 100;
+      } else if (mode === "paused") {
+        title.textContent = "Paused";
+        stars.textContent = "⏸";
+        target.textContent = `Progress: ${bubblesCollected} / ${cfg.target} Bubbles`;
+        btnPlay.textContent = "Resume";
+        btnNext.disabled = lvl >= state.unlockedLevel || lvl >= 100;
+      } else if (mode === "clear") {
+        title.textContent = `Level ${lvl} Cleared!`;
+        stars.textContent = "★★★";
+        target.textContent = `Collected ${bubblesCollected} Bubbles!`;
+        btnPlay.textContent = `Replay Level ${lvl}`;
+        btnNext.disabled = lvl >= 100;
+      } else if (mode === "gameover") {
+        title.textContent = "Bubble Popped!";
+        stars.textContent = "💥";
+        target.textContent = `Reached ${bubblesCollected} / ${cfg.target} Bubbles`;
+        btnPlay.textContent = `Retry Level ${lvl}`;
+        btnNext.disabled = lvl >= state.unlockedLevel || lvl >= 100;
+      }
+    }
+
+    function startCountdownAndRun() {
+      if (isPaused) {
+        isPaused = false;
+        document.getElementById("boardOverlay").classList.add("hidden");
+        return;
+      }
+
+      setupLevel(state.currentLevel);
+      const countdownEl = document.getElementById("countdownDisplay");
+      document.getElementById("overlayButtons").style.display = "none";
+      countdownEl.style.display = "block";
+
+      let count = 3;
+      countdownEl.textContent = count;
+
+      const cdTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+          countdownEl.textContent = count;
+        } else {
+          clearInterval(cdTimer);
+          document.getElementById("boardOverlay").classList.add("hidden");
+          beginLoop();
+        }
+      }, 650);
+    }
+
+    function beginLoop() {
+      clearInterval(gameLoopTimer);
+      isPlaying = true;
+      isPaused = false;
+      levelStartTime = Date.now();
+      noteStep = 0;
+      startMusic();
+      const cfg = getLevelConfig(state.currentLevel);
+      gameLoopTimer = setInterval(gameTick, cfg.speedMs);
+    }
+
+    function gameTick() {
+      if (!isPlaying || isPaused) return;
+      dir = nextDir;
+
+      const head = {
+        x: (snake[0].x + dir.x + GRID) % GRID,
+        y: (snake[0].y + dir.y + GRID) % GRID
+      };
+
+      const hitSelf = snake.some((s) => s.x === head.x && s.y === head.y);
+      const hitObs = obstacles.some((o) => o.x === head.x && o.y === head.y);
+
+      if (hitSelf || hitObs) {
+        isPlaying = false;
+        clearInterval(gameLoopTimer);
+        stopMusic();
+        showLevelOverlay("gameover");
+        return;
+      }
+
+      snake.unshift(head);
+
+      if (head.x === bubble.x && head.y === bubble.y) {
+        playBubblePop();
+        bubblesCollected++;
+        updateHeaderUI();
+
+        const cfg = getLevelConfig(state.currentLevel);
+        if (bubblesCollected >= cfg.target) {
+          handleLevelComplete();
+          return;
+        }
+        bubble = spawnEntity([...snake, ...obstacles]);
+      } else {
+        snake.pop();
+      }
+
+      drawBoard();
+    }
+
+    function handleLevelComplete() {
+      isPlaying = false;
+      clearInterval(gameLoopTimer);
+      stopMusic();
+      drawBoard();
+
+      const lvl = state.currentLevel;
+      const elapsedSec = Math.max(1, Math.round((Date.now() - levelStartTime) / 1000));
+      const prev = state.bestRecords[lvl];
+
+      if (!prev || elapsedSec < prev.timeSec) {
+        state.bestRecords[lvl] = { timeSec: elapsedSec, bubbles: bubblesCollected };
+      }
+
+      if (lvl < 100 && state.unlockedLevel <= lvl) {
+        state.unlockedLevel = lvl + 1;
+      }
+
+      saveState();
+      updateHeaderUI();
+      showLevelOverlay("clear");
+    }
+
+    function drawBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#1b1b1b";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < GRID; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * TILE, 0);
+        ctx.lineTo(i * TILE, canvas.height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i * TILE);
+        ctx.lineTo(canvas.width, i * TILE);
+        ctx.stroke();
+      }
+
+      obstacles.forEach((o) => {
+        ctx.fillStyle = "#444";
+        ctx.beginPath();
+        ctx.roundRect(o.x * TILE + 2, o.y * TILE + 2, TILE - 4, TILE - 4, 4);
+        ctx.fill();
+      });
+
+      const bx = bubble.x * TILE + TILE / 2;
+      const by = bubble.y * TILE + TILE / 2;
+      const br = TILE * 0.42;
+
+      ctx.fillStyle = "#ff4757";
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.beginPath();
+      ctx.arc(bx - br * 0.3, by - br * 0.3, br * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let i = snake.length - 1; i >= 0; i--) {
+        const seg = snake[i];
+        const sx = seg.x * TILE + TILE / 2;
+        const sy = seg.y * TILE + TILE / 2;
+        const sr = i === 0 ? TILE * 0.46 : TILE * 0.4;
+
+        ctx.fillStyle = i === 0 ? "#00ffcc" : "#1e90ff";
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (i === 0) {
+          ctx.fillStyle = "rgba(255,255,255,0.75)";
+          ctx.beginPath();
+          ctx.arc(sx - sr * 0.3, sy - sr * 0.3, sr * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function setDirection(newDir) {
+      if (newDir === "UP" && dir.y === 0) nextDir = { x: 0, y: -1 };
+      if (newDir === "DOWN" && dir.y === 0) nextDir = { x: 0, y: 1 };
+      if (newDir === "LEFT" && dir.x === 0) nextDir = { x: -1, y: 0 };
+      if (newDir === "RIGHT" && dir.x === 0) nextDir = { x: 1, y: 0 };
+    }
+
+    function updateHeaderUI() {
+      const lvl = state.currentLevel;
+      const cfg = getLevelConfig(lvl);
+      const best = state.bestRecords[lvl];
+      document.getElementById("headerStats").textContent =
+        `Level: ${lvl} / 100 | Target: ${bubblesCollected} / ${cfg.target}`;
+      document.getElementById("headerBest").textContent = best
+        ? `Level ${lvl} Best: ${best.timeSec}s`
+        : `Level ${lvl} Best: Not Cleared Yet`;
+    }
+
+    function applyOperateModeUI() {
+      const is1Hand = state.settings.operateMode === "1-Hand";
+      document.getElementById("controls1Hand").classList.toggle("hidden", !is1Hand);
+      document.getElementById("controls2Hand").classList.toggle("hidden", is1Hand);
+      document.getElementById("controlHint").textContent = is1Hand
+        ? "1-Hand Mode: Swipe or tap D-Pad • Single-tap board to pause/resume"
+        : "2-Hand Mode: Left/Right on left, Up/Down on right • Single-tap board to pause/resume";
+      document.getElementById("btnMode1Hand").style.borderColor = is1Hand ? "var(--primary)" : "var(--border)";
+      document.getElementById("btnMode2Hand").style.borderColor = !is1Hand ? "var(--primary)" : "var(--border)";
+    }
+
+    function openModal(id) {
+      if (isPlaying && !isPaused) {
+        isPaused = true;
+      }
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+      if (isPlaying && isPaused) {
+        showLevelOverlay("paused");
+      }
+    }
+
+    function refreshHomeModal() {
+      const avatarEl = document.getElementById("homeAvatar");
+      if (state.profile.avatarType === "image") {
+        avatarEl.innerHTML = `<img src="${state.profile.avatarValue}" alt="Avatar" />`;
+      } else {
+        avatarEl.textContent = state.profile.avatarValue;
+      }
+      document.getElementById("homeName").textContent = state.profile.name;
+      document.getElementById("homeNick").textContent = state.profile.nickname;
+      document.getElementById("homeMail").textContent = state.profile.email;
+      document.getElementById("homeUnlockedText").textContent =
+        `Unlocked: Level ${state.unlockedLevel} / 100 • Tap to inspect best`;
+    }
+
+    function openHistoryModal() {
+      const container = document.getElementById("levelListContainer");
+      container.innerHTML = "";
+      for (let i = 1; i <= 100; i++) {
+        const unlocked = i <= state.unlockedLevel;
+        const best = state.bestRecords[i];
+        const item = document.createElement("div");
+        item.className = `level-item ${unlocked ? "" : "locked"}`;
+        item.innerHTML = `
+          <div>
+            <div style="font-weight:700;">Level ${i} ${unlocked ? "" : "🔒"}</div>
+            <div style="font-size:0.75rem; color:var(--muted);">
+              Last Best Saved: ${best ? `Cleared in ${best.timeSec}s` : "Not cleared yet"}
+            </div>
+          </div>
+          <button class="btn btn-secondary" ${unlocked ? "" : "disabled"}>Play</button>
+        `;
+        if (unlocked) {
+          item.querySelector("button").addEventListener("click", () => {
+            closeModal("modalHistory");
+            isPlaying = false;
+            isPaused = false;
+            clearInterval(gameLoopTimer);
+            stopMusic();
+            setupLevel(i);
+            showLevelOverlay("start");
+          });
+        }
+        container.appendChild(item);
+      }
+      openModal("modalHistory");
+    }
+
+    document.getElementById("btnPlayLevel").addEventListener("click", startCountdownAndRun);
+    document.getElementById("btnNextLevel").addEventListener("click", () => {
+      if (state.currentLevel < state.unlockedLevel && state.currentLevel < 100) {
+        setupLevel(state.currentLevel + 1);
+        showLevelOverlay("start");
+      }
+    });
+
+    document.getElementById("btnHome").addEventListener("click", () => {
+      refreshHomeModal();
+      openModal("modalHome");
+    });
+
+    document.getElementById("btnHistory").addEventListener("click", openHistoryModal);
+
+    document.getElementById("btnSettings").addEventListener("click", () => {
+      document.getElementById("chkBubbleSound").checked = state.settings.bubbleSound;
+      document.getElementById("chkMonoMusic").checked = state.settings.monoMusic;
+      document.getElementById("selectSong").value = String(state.settings.songIndex);
+      applyOperateModeUI();
+      openModal("modalSettings");
+    });
+
+    let draftAvatarType = state.profile.avatarType;
+    let draftAvatarValue = state.profile.avatarValue;
+
+    document.getElementById("btnOpenEditProfile").addEventListener("click", () => {
+      closeModal("modalHome");
+      draftAvatarType = state.profile.avatarType;
+      draftAvatarValue = state.profile.avatarValue;
+      document.getElementById("inputName").value = state.profile.name;
+      document.getElementById("inputNick").value = state.profile.nickname;
+      document.getElementById("inputMail").value = state.profile.email;
+      document.querySelectorAll(".avatar-opt").forEach((btn) => {
+        btn.classList.toggle("selected", btn.dataset.emoji === draftAvatarValue);
+      });
+      openModal("modalEditProfile");
+    });
+
+    document.querySelectorAll(".avatar-opt[data-emoji]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        draftAvatarType = "emoji";
+        draftAvatarValue = btn.dataset.emoji;
+        document.querySelectorAll(".avatar-opt").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+      });
+    });
+
+    document.getElementById("photoUpload").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        draftAvatarType = "image";
+        draftAvatarValue = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btnSaveProfile").addEventListener("click", () => {
+      state.profile.avatarType = draftAvatarType;
+      state.profile.avatarValue = draftAvatarValue;
+      state.profile.name = document.getElementById("inputName").value.trim() || "Bubble Player";
+      state.profile.nickname = document.getElementById("inputNick").value.trim() || "@SnakeMaster";
+      state.profile.email = document.getElementById("inputMail").value.trim() || "player@example.com";
+      saveState();
+      closeModal("modalEditProfile");
+      refreshHomeModal();
+      openModal("modalHome");
+    });
+
+    document.getElementById("chkBubbleSound").addEventListener("change", (e) => {
+      state.settings.bubbleSound = e.target.checked;
+      saveState();
+    });
+
+    document.getElementById("chkMonoMusic").addEventListener("change", (e) => {
+      state.settings.monoMusic = e.target.checked;
+      saveState();
+      if (!state.settings.monoMusic) stopMusic();
+      else if (isPlaying && !isPaused) startMusic();
+    });
+
+    document.getElementById("selectSong").addEventListener("change", (e) => {
+      state.settings.songIndex = Number(e.target.value);
+      noteStep = 0;
+      saveState();
+    });
+
+    document.getElementById("btnMode1Hand").addEventListener("click", () => {
+      state.settings.operateMode = "1-Hand";
+      saveState();
+      applyOperateModeUI();
+    });
+
+    document.getElementById("btnMode2Hand").addEventListener("click", () => {
+      state.settings.operateMode = "2-Hand";
+      saveState();
+      applyOperateModeUI();
+    });
+
+    document.getElementById("btnResetProgress").addEventListener("click", () => {
+      if (confirm("Reset all unlocked levels and best records?")) {
+        state.currentLevel = 1;
+        state.unlockedLevel = 1;
+        state.bestRecords = {};
+        saveState();
+        isPlaying = false;
+        isPaused = false;
+        clearInterval(gameLoopTimer);
+        stopMusic();
+        closeModal("modalSettings");
+        setupLevel(1);
+        showLevelOverlay("start");
+      }
+    });
+
+    document.querySelectorAll(".ctrl-btn").forEach((btn) => {
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        setDirection(btn.dataset.dir);
+      });
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp" || e.key === "w") setDirection("UP");
+      if (e.key === "ArrowDown" || e.key === "s") setDirection("DOWN");
+      if (e.key === "ArrowLeft" || e.key === "a") setDirection("LEFT");
+      if (e.key === "ArrowRight" || e.key === "d") setDirection("RIGHT");
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    canvas.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+        if (isPlaying && !isPaused) {
+          isPaused = true;
+          showLevelOverlay("paused");
+        }
+        return;
+      }
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        setDirection(dx > 0 ? "RIGHT" : "LEFT");
+      } else {
+        setDirection(dy > 0 ? "DOWN" : "UP");
+      }
+    });
+
+    canvas.addEventListener("click", () => {
+      if (isPlaying && !isPaused) {
+        isPaused = true;
+        showLevelOverlay("paused");
+      }
+    });
+
+    applyOperateModeUI();
+    setupLevel(state.currentLevel);
+    showLevelOverlay("start");
+  </script>
+</body>
+</html>
